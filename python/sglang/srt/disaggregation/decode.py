@@ -1584,6 +1584,10 @@ class SchedulerDisaggregationDecodeMixin:
             if self._engine_paused:
                 continue
 
+            # WAR barrier on req_to_token_pool: wait for forward N's attention
+            # reads to complete before schedule's alloc_for_decode writes.
+            self.schedule_stream.wait_stream(self.forward_stream)
+
             # Get the next batch to run
             batch = self.get_next_disagg_decode_batch_to_run()
             self.cur_batch = batch
@@ -1611,6 +1615,10 @@ class SchedulerDisaggregationDecodeMixin:
             self.process_decode_queue()
             if self._engine_paused:
                 continue
+
+            # WAR barrier on req_to_token_pool: wait for forward N's attention
+            # reads to complete before schedule's alloc_for_decode writes.
+            self.schedule_stream.wait_stream(self.forward_stream)
 
             # Get the next batch to run
             batch = self.get_next_disagg_decode_batch_to_run()
